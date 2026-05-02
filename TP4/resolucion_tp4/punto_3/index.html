@@ -1,0 +1,386 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Conversor Infija a Postfija</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@400;500;700&family=Fira+Code:wght@400;600&display=swap');
+
+        :root {
+            --primary-color: #2563eb;
+            --primary-hover: #1d4ed8;
+            --bg-color: #f8fafc;
+            --card-bg: #ffffff;
+            --text-main: #1e293b;
+            --text-muted: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #10b981;
+            --stack-color: #f59e0b;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Roboto', sans-serif;
+            background-color: transparent;
+            color: var(--text-main);
+        }
+
+        .widget-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            background-color: var(--card-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            overflow: hidden;
+            box-sizing: border-box;
+        }
+
+        .widget-header {
+            background-color: var(--bg-color);
+            padding: 20px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .widget-header h2 {
+            margin: 0 0 10px 0;
+            font-size: 1.25rem;
+            color: var(--primary-color);
+        }
+
+        .selector-container {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        select {
+            padding: 8px 12px;
+            border-radius: 6px;
+            border: 1px solid var(--border-color);
+            font-size: 1rem;
+            font-family: 'Fira Code', monospace;
+            background-color: white;
+            color: var(--text-main);
+            outline: none;
+            cursor: pointer;
+            width: 100%;
+            max-width: 300px;
+        }
+
+        select:focus {
+            border-color: var(--primary-color);
+            box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.2);
+        }
+
+        .widget-body {
+            padding: 20px;
+        }
+
+        .step-info {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding: 15px;
+            background-color: #eff6ff;
+            border-left: 4px solid var(--primary-color);
+            border-radius: 0 6px 6px 0;
+        }
+
+        .step-number {
+            font-weight: 700;
+            color: var(--primary-color);
+        }
+
+        .panels-container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .panels-container {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .panel {
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .panel-header {
+            background-color: var(--bg-color);
+            padding: 10px 15px;
+            font-weight: 600;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .panel-content {
+            padding: 20px;
+            font-family: 'Fira Code', monospace;
+            font-size: 1.2rem;
+            min-height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            letter-spacing: 2px;
+        }
+
+        .stack-panel .panel-content {
+            color: var(--stack-color);
+            font-weight: bold;
+        }
+
+        .out-panel .panel-content {
+            color: var(--accent-color);
+            font-weight: bold;
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            padding-top: 20px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .btn-primary {
+            background-color: var(--primary-color);
+            color: white;
+        }
+
+        .btn-primary:hover:not(:disabled) {
+            background-color: var(--primary-hover);
+        }
+
+        .btn-secondary {
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover:not(:disabled) {
+            background-color: #e2e8f0;
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .char-highlight {
+            display: inline-block;
+            background-color: #fef08a;
+            color: #854d0e;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+<div class="widget-container">
+    <div class="widget-header">
+        <h2>Pila de Operadores: Infija a Postfija</h2>
+        <div class="selector-container">
+            <label for="exp-select">Expresión:</label>
+            <select id="exp-select">
+                <option value="A">(A + B) * (C - D) / E</option>
+                <option value="B">((A / B) ^ C) - D * E + F</option>
+            </select>
+        </div>
+    </div>
+
+    <div class="widget-body">
+        <div class="step-info">
+            <div>
+                <span class="step-number" id="step-counter">Paso 0 de X</span>
+                <p id="step-description" style="margin: 5px 0 0 0;">Haz clic en "Siguiente" para comenzar.</p>
+            </div>
+            <div style="font-family: 'Fira Code', monospace; font-size: 1.2rem;">
+                Elemento actual: <span id="current-char" class="char-highlight">-</span>
+            </div>
+        </div>
+
+        <div class="panels-container">
+            <div class="panel stack-panel">
+                <div class="panel-header">
+                    <span>Pila de Operadores</span>
+                    <span>⬇️</span>
+                </div>
+                <div class="panel-content" id="stack-display">
+                    [Vacía]
+                </div>
+            </div>
+            <div class="panel out-panel">
+                <div class="panel-header">
+                    <span>Salida Postfija</span>
+                    <span>➡️</span>
+                </div>
+                <div class="panel-content" id="out-display">
+                    -
+                </div>
+            </div>
+        </div>
+
+        <div class="controls">
+            <button id="btn-prev" class="btn-secondary" disabled>⬅️ Anterior</button>
+            <button id="btn-reset" class="btn-secondary">🔄 Reiniciar</button>
+            <button id="btn-next" class="btn-primary">Siguiente ➡️</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Datos de las trazas proporcionadas
+    const traces = {
+        A: [
+            { char: '(', stack: '(', out: '', desc: 'Se lee paréntesis de apertura, se apila directamente.' },
+            { char: 'A', stack: '(', out: 'A', desc: 'Se lee operando A, va directo a la salida.' },
+            { char: '+', stack: '( +', out: 'A', desc: 'Se lee operador +. Se apila.' },
+            { char: 'B', stack: '( +', out: 'AB', desc: 'Se lee operando B, va directo a la salida.' },
+            { char: ')', stack: '', out: 'AB+', desc: 'Se lee ")". Se desapila "+" hacia la salida hasta encontrar el "(". El "(" se elimina.' },
+            { char: '*', stack: '*', out: 'AB+', desc: 'Se lee operador *. La pila está vacía, se apila.' },
+            { char: '(', stack: '* (', out: 'AB+', desc: 'Se lee paréntesis de apertura, se apila.' },
+            { char: 'C', stack: '* (', out: 'AB+C', desc: 'Se lee operando C, va directo a la salida.' },
+            { char: '-', stack: '* ( -', out: 'AB+C', desc: 'Se lee operador -. Se apila (después del paréntesis).' },
+            { char: 'D', stack: '* ( -', out: 'AB+CD', desc: 'Se lee operando D, va directo a la salida.' },
+            { char: ')', stack: '*', out: 'AB+CD-', desc: 'Se lee ")". Se desapila "-" hacia la salida. Se elimina "(". Queda "*".' },
+            { char: '/', stack: '/', out: 'AB+CD-*', desc: 'Se lee "/". Tiene la misma precedencia que "*". Se desapila "*" a la salida y se apila "/".' },
+            { char: 'E', stack: '/', out: 'AB+CD-*E', desc: 'Se lee operando E, va directo a la salida.' },
+            { char: 'fin', stack: '', out: 'AB+CD-*E/', desc: 'Fin de expresión. Se vacía la pila ("/") enviándola a la salida.' }
+        ],
+        B: [
+            { char: '(', stack: '(', out: '', desc: 'Se lee paréntesis de apertura, se apila.' },
+            { char: '(', stack: '( (', out: '', desc: 'Se lee otro paréntesis de apertura, se apila.' },
+            { char: 'A', stack: '( (', out: 'A', desc: 'Se lee operando A, va directo a la salida.' },
+            { char: '/', stack: '( ( /', out: 'A', desc: 'Se lee operador /. Se apila.' },
+            { char: 'B', stack: '( ( /', out: 'AB', desc: 'Se lee operando B, va directo a la salida.' },
+            { char: ')', stack: '(', out: 'AB/', desc: 'Se lee ")". Se desapila "/" hacia la salida. Se elimina el último "(". ' },
+            { char: '^', stack: '( ^', out: 'AB/', desc: 'Se lee operador de potencia ^. Se apila.' },
+            { char: 'C', stack: '( ^', out: 'AB/C', desc: 'Se lee operando C, va directo a la salida.' },
+            { char: ')', stack: '', out: 'AB/C^', desc: 'Se lee ")". Se desapila "^" a la salida. Se elimina el último "(". La pila queda vacía.' },
+            { char: '-', stack: '-', out: 'AB/C^', desc: 'Se lee operador -. Pila vacía, se apila.' },
+            { char: 'D', stack: '-', out: 'AB/C^D', desc: 'Se lee operando D, va directo a la salida.' },
+            { char: '*', stack: '- *', out: 'AB/C^D', desc: 'Se lee "*". Mayor precedencia que "-", por lo que se apila.' },
+            { char: 'E', stack: '- *', out: 'AB/C^DE', desc: 'Se lee operando E, va directo a la salida.' },
+            { char: '+', stack: '+', out: 'AB/C^DE*-', desc: 'Se lee "+". Menor o igual precedencia que "*" y "-". Se desapila "*" y "-", luego se apila "+".' },
+            { char: 'F', stack: '+', out: 'AB/C^DE*-F', desc: 'Se lee operando F, va directo a la salida.' },
+            { char: 'fin', stack: '', out: 'AB/C^DE*-F+', desc: 'Fin de expresión. Se vacía la pila ("+") enviándola a la salida.' }
+        ]
+    };
+
+    // Variables de estado
+    let currentExp = 'A';
+    let currentStep = -1; // -1 indica estado inicial (antes del paso 1)
+
+    // Referencias al DOM
+    const expSelect = document.getElementById('exp-select');
+    const stepCounter = document.getElementById('step-counter');
+    const stepDescription = document.getElementById('step-description');
+    const currentChar = document.getElementById('current-char');
+    const stackDisplay = document.getElementById('stack-display');
+    const outDisplay = document.getElementById('out-display');
+    
+    const btnPrev = document.getElementById('btn-prev');
+    const btnNext = document.getElementById('btn-next');
+    const btnReset = document.getElementById('btn-reset');
+
+    // Función para actualizar la interfaz
+    function updateUI() {
+        const trace = traces[currentExp];
+        const totalSteps = trace.length;
+
+        if (currentStep === -1) {
+            // Estado inicial
+            stepCounter.textContent = `Paso 0 de ${totalSteps}`;
+            stepDescription.textContent = "Haz clic en 'Siguiente' para comenzar a leer la expresión.";
+            currentChar.textContent = "-";
+            stackDisplay.textContent = "[Vacía]";
+            outDisplay.textContent = "-";
+            
+            btnPrev.disabled = true;
+            btnNext.disabled = false;
+        } else {
+            // Estado durante la evaluación
+            const stepData = trace[currentStep];
+            
+            stepCounter.textContent = `Paso ${currentStep + 1} de ${totalSteps}`;
+            stepDescription.textContent = stepData.desc;
+            currentChar.textContent = stepData.char === 'fin' ? 'FIN' : stepData.char;
+            
+            // Animación suave de cambio de contenido
+            stackDisplay.style.opacity = 0;
+            outDisplay.style.opacity = 0;
+            
+            setTimeout(() => {
+                stackDisplay.textContent = stepData.stack === '' ? '[Vacía]' : stepData.stack;
+                outDisplay.textContent = stepData.out === '' ? '-' : stepData.out;
+                stackDisplay.style.opacity = 1;
+                outDisplay.style.opacity = 1;
+            }, 150);
+
+            // Control de botones
+            btnPrev.disabled = currentStep === -1;
+            btnNext.disabled = currentStep === totalSteps - 1;
+        }
+
+        // Transiciones CSS dinámicas
+        stackDisplay.style.transition = "opacity 0.15s ease-in-out";
+        outDisplay.style.transition = "opacity 0.15s ease-in-out";
+    }
+
+    // Event Listeners
+    btnNext.addEventListener('click', () => {
+        if (currentStep < traces[currentExp].length - 1) {
+            currentStep++;
+            updateUI();
+        }
+    });
+
+    btnPrev.addEventListener('click', () => {
+        if (currentStep > -1) {
+            currentStep--;
+            updateUI();
+        }
+    });
+
+    btnReset.addEventListener('click', () => {
+        currentStep = -1;
+        updateUI();
+    });
+
+    expSelect.addEventListener('change', (e) => {
+        currentExp = e.target.value;
+        currentStep = -1;
+        updateUI();
+    });
+
+    // Inicializar
+    updateUI();
+</script>
+
+</body>
+</html>

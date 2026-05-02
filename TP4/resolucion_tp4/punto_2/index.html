@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pilas de Espacio Compartido</title>
+    <style>
+        :root {
+            --bg-color: #f8fafc;
+            --text-color: #1e293b;
+            --p1-color: #3b82f6; /* Azul para P1 */
+            --p1-light: #eff6ff;
+            --p2-color: #f97316; /* Naranja para P2 */
+            --p2-light: #fff7ed;
+            --empty-color: #e2e8f0;
+            --border-radius: 8px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            margin: 0;
+            padding: 16px;
+            background-color: transparent;
+            color: var(--text-color);
+            box-sizing: border-box;
+            width: 100%;
+        }
+
+        .widget-container {
+            background-color: #ffffff;
+            border: 1px solid #cbd5e1;
+            border-radius: var(--border-radius);
+            padding: 24px;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        h2 {
+            margin-top: 0;
+            font-size: 1.5rem;
+            color: #0f172a;
+            text-align: center;
+        }
+
+        .info-panel {
+            background-color: #f1f5f9;
+            padding: 12px;
+            border-radius: var(--border-radius);
+            margin-bottom: 24px;
+            font-size: 0.9rem;
+            text-align: center;
+        }
+
+        .info-panel span {
+            font-weight: bold;
+        }
+
+        .p1-text { color: var(--p1-color); }
+        .p2-text { color: var(--p2-color); }
+
+        .array-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 32px;
+            overflow-x: auto;
+            padding-bottom: 10px;
+        }
+
+        .pointers-top, .pointers-bottom {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            max-width: 600px;
+            height: 30px;
+            position: relative;
+        }
+
+        .pointer {
+            position: absolute;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            transition: left 0.3s ease;
+            transform: translateX(-50%);
+        }
+
+        .pointer-p1 { color: var(--p1-color); }
+        .pointer-p2 { color: var(--p2-color); }
+
+        .array-container {
+            display: flex;
+            gap: 4px;
+            width: 100%;
+            max-width: 600px;
+        }
+
+        .array-cell {
+            flex: 1;
+            aspect-ratio: 1 / 1;
+            min-width: 40px;
+            border: 2px solid var(--empty-color);
+            border-radius: 6px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            transition: all 0.3s ease;
+            background-color: #fafafa;
+            position: relative;
+        }
+
+        .array-cell .index {
+            position: absolute;
+            bottom: -25px;
+            font-size: 0.75rem;
+            color: #64748b;
+            font-weight: normal;
+        }
+
+        .cell-p1 {
+            background-color: var(--p1-light);
+            border-color: var(--p1-color);
+            color: var(--p1-color);
+        }
+
+        .cell-p2 {
+            background-color: var(--p2-light);
+            border-color: var(--p2-color);
+            color: var(--p2-color);
+        }
+
+        .controls {
+            display: flex;
+            justify-content: center;
+            gap: 12px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            font-weight: bold;
+            border: none;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            transition: background-color 0.2s;
+        }
+
+        .btn-primary {
+            background-color: #10b981;
+            color: white;
+        }
+        .btn-primary:hover:not(:disabled) { background-color: #059669; }
+        
+        .btn-secondary {
+            background-color: #e2e8f0;
+            color: #475569;
+        }
+        .btn-secondary:hover:not(:disabled) { background-color: #cbd5e1; }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .log-panel {
+            background-color: #1e293b;
+            color: #f8fafc;
+            padding: 16px;
+            border-radius: var(--border-radius);
+            font-family: 'Courier New', Courier, monospace;
+            font-size: 0.9rem;
+            height: 150px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column-reverse; /* Nuevos items arriba */
+        }
+
+        .log-entry { margin: 4px 0; border-bottom: 1px solid #334155; padding-bottom: 4px; }
+        .log-entry.p1 { color: #93c5fd; }
+        .log-entry.p2 { color: #fdba74; }
+        .log-entry.info { color: #86efac; }
+        
+        .note {
+            font-size: 0.8rem;
+            color: #64748b;
+            margin-top: 10px;
+            text-align: justify;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="widget-container">
+        <h2>Simulador: Pilas de Espacio Compartido</h2>
+        
+        <div class="info-panel">
+            Arreglo de <strong>9 posiciones</strong>. 
+            <span class="p1-text">Pila 1 (P1) crece ➡️</span> | 
+            <span class="p2-text">Pila 2 (P2) crece ⬅️</span>
+        </div>
+
+        <div class="array-wrapper">
+            <div class="pointers-top" id="pointers-top">
+                </div>
+            
+            <div class="array-container" id="array-container">
+                </div>
+        </div>
+
+        <div class="controls">
+            <button id="btn-next" class="btn-primary">Ejecutar Paso <span id="step-counter">1</span>/11</button>
+            <button id="btn-reset" class="btn-secondary">Reiniciar</button>
+        </div>
+
+        <div class="log-panel" id="log-panel">
+            <div class="log-entry">Sistema inicializado. Ambas pilas vacías.</div>
+        </div>
+
+        <p class="note">
+            <strong>Nota Pedagógica sobre el Paso 5:</strong> El ejercicio original indica "ELIMINAR(P1) → devuelve 5". Sin embargo, una Pila opera bajo la lógica <strong>LIFO</strong> (Last In, First Out). Como P1 contiene los valores [5, 3], el tope es 3. Este simulador aplica la estructura de datos correcta y devolverá <strong>3</strong>.
+        </p>
+    </div>
+
+    <script>
+        // Configuración inicial
+        const ARRAY_SIZE = 9;
+        let array = new Array(ARRAY_SIZE).fill(null);
+        let tope1 = -1;
+        let tope2 = ARRAY_SIZE;
+        let currentStep = 0;
+
+        // Secuencia de operaciones
+        const operaciones = [
+            { paso: 1, tipo: 'push', pila: 1, valor: 5, desc: 'INSERTAR (P1, 5)' },
+            { paso: 2, tipo: 'push', pila: 1, valor: 3, desc: 'INSERTAR (P1, 3)' },
+            { paso: 3, tipo: 'push', pila: 2, valor: 8, desc: 'INSERTAR (P2, 8)' },
+            { paso: 4, tipo: 'push', pila: 2, valor: 2, desc: 'INSERTAR (P2, 2)' },
+            { paso: 5, tipo: 'pop', pila: 1, desc: 'ELIMINAR(P1)' }, // Devolverá 3 por lógica LIFO
+            { paso: 6, tipo: 'push', pila: 1, valor: 7, desc: 'INSERTAR (P1, 7)' },
+            { paso: 7, tipo: 'push', pila: 1, valor: 4, desc: 'INSERTAR (P1, 4)' },
+            { paso: 8, tipo: 'push', pila: 2, valor: 6, desc: 'INSERTAR (P2, 6)' },
+            { paso: 9, tipo: 'push', pila: 1, valor: 9, desc: 'INSERTAR (P1, 9)' },
+            { paso: 10, tipo: 'push', pila: 2, valor: 1, desc: 'INSERTAR (P2, 1)' },
+            { paso: 11, tipo: 'push', pila: 1, valor: 0, desc: 'INSERTAR (P1, 0)' }
+        ];
+
+        // Referencias DOM
+        const arrayContainer = document.getElementById('array-container');
+        const pointersTop = document.getElementById('pointers-top');
+        const btnNext = document.getElementById('btn-next');
+        const btnReset = document.getElementById('btn-reset');
+        const logPanel = document.getElementById('log-panel');
+        const stepCounter = document.getElementById('step-counter');
+
+        // Inicializar interfaz
+        function init() {
+            renderArray();
+            updatePointers();
+        }
+
+        // Renderizar el arreglo
+        function renderArray() {
+            arrayContainer.innerHTML = '';
+            for (let i = 0; i < ARRAY_SIZE; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'array-cell';
+                
+                // Determinar si pertenece a P1 o P2
+                if (i <= tope1) {
+                    cell.classList.add('cell-p1');
+                    cell.textContent = array[i];
+                } else if (i >= tope2) {
+                    cell.classList.add('cell-p2');
+                    cell.textContent = array[i];
+                }
+
+                // Índice visible en la parte inferior
+                const indexLabel = document.createElement('span');
+                indexLabel.className = 'index';
+                indexLabel.textContent = i;
+                cell.appendChild(indexLabel);
+
+                arrayContainer.appendChild(cell);
+            }
+        }
+
+        // Actualizar posición de los punteros
+        function updatePointers() {
+            pointersTop.innerHTML = '';
+            
+            // Puntero Tope 1
+            if (tope1 >= -1) {
+                const ptr1 = document.createElement('div');
+                ptr1.className = 'pointer pointer-p1';
+                ptr1.innerHTML = `Tope 1<br>↓`;
+                // Calcular posición (11.11% por celda en un arreglo de 9)
+                const pos = tope1 === -1 ? -5 : (tope1 * (100 / ARRAY_SIZE)) + (100 / ARRAY_SIZE / 2);
+                ptr1.style.left = `${pos}%`;
+                pointersTop.appendChild(ptr1);
+            }
+
+            // Puntero Tope 2
+            if (tope2 <= ARRAY_SIZE) {
+                const ptr2 = document.createElement('div');
+                ptr2.className = 'pointer pointer-p2';
+                ptr2.innerHTML = `Tope 2<br>↓`;
+                const pos = tope2 === ARRAY_SIZE ? 105 : (tope2 * (100 / ARRAY_SIZE)) + (100 / ARRAY_SIZE / 2);
+                ptr2.style.left = `${pos}%`;
+                pointersTop.appendChild(ptr2);
+            }
+        }
+
+        // Agregar registro al Log
+        function addLog(message, type = 'info') {
+            const entry = document.createElement('div');
+            entry.className = `log-entry ${type}`;
+            entry.textContent = message;
+            logPanel.prepend(entry);
+        }
+
+        // Ejecutar siguiente paso
+        btnNext.addEventListener('click', () => {
+            if (currentStep >= operaciones.length) return;
+
+            const op = operaciones[currentStep];
+            let logMsg = `Paso ${op.paso}: ${op.desc}`;
+            let logClass = op.pila === 1 ? 'p1' : 'p2';
+
+            if (op.tipo === 'push') {
+                if (tope1 + 1 === tope2) {
+                    addLog(`¡COLISIÓN! No hay espacio para ${op.desc}`, 'info');
+                    return;
+                }
+
+                if (op.pila === 1) {
+                    tope1++;
+                    array[tope1] = op.valor;
+                } else {
+                    tope2--;
+                    array[tope2] = op.valor;
+                }
+                addLog(logMsg, logClass);
+            } 
+            else if (op.tipo === 'pop') {
+                if (op.pila === 1) {
+                    if (tope1 === -1) {
+                        addLog(`Error: P1 está vacía.`, logClass);
+                    } else {
+                        const valorEliminado = array[tope1];
+                        array[tope1] = null;
+                        tope1--;
+                        addLog(`${logMsg} → devuelve ${valorEliminado}`, logClass);
+                    }
+                }
+            }
+
+            currentStep++;
+            renderArray();
+            updatePointers();
+
+            if (currentStep < operaciones.length) {
+                stepCounter.textContent = currentStep + 1;
+            } else {
+                btnNext.disabled = true;
+                btnNext.textContent = "Secuencia Completada";
+                if(tope1 + 1 === tope2) {
+                    addLog("El arreglo está completamente lleno (Tope1 adyacente a Tope2).", "info");
+                }
+            }
+        });
+
+        // Reiniciar simulador
+        btnReset.addEventListener('click', () => {
+            array = new Array(ARRAY_SIZE).fill(null);
+            tope1 = -1;
+            tope2 = ARRAY_SIZE;
+            currentStep = 0;
+            
+            btnNext.disabled = false;
+            btnNext.innerHTML = `Ejecutar Paso <span id="step-counter">1</span>/11`;
+            stepCounter.textContent = 1; // Re-bind necesario tras innerHTML
+            
+            logPanel.innerHTML = '<div class="log-entry">Sistema inicializado. Ambas pilas vacías.</div>';
+            
+            renderArray();
+            updatePointers();
+            
+            // Volver a asignar el span por si se borró
+            document.getElementById('step-counter').textContent = currentStep + 1;
+        });
+
+        // Arrancar
+        init();
+    </script>
+</body>
+</html>
