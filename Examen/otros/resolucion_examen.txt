@@ -1,0 +1,103 @@
+================================================================================
+RESOLUCIÓN — EXAMEN (problemas 1 a 4)
+Complemento al código: tdaListas.hpp, Pila.hpp, ejercicio5.cpp
+================================================================================
+
+--- PROBLEMA 1: Tamaño en memoria (C++, alineación estándar) ---
+
+Se obtuvo con el programa problema1_sizeof.cpp (mismo layout que el enunciado,
+usando "unsigned short" en lugar de "unsigned shortint").
+
+a)  stDireccion miDom;
+    sizeof(stDireccion) = 80 bytes  (g++ MinGW 6.3, 32 bits en esta máquina)
+
+    Nota: el compilador inserta bytes de relleno (padding) para alinear los
+    "unsigned short" y el struct embebido. El valor exacto depende de
+    plataforma y flags; la referencia operativa es sizeof en su entorno.
+
+b)  stPersona Empleado[15];
+    sizeof(stPersona) = 140 bytes
+    Memoria total = 15 × 140 = 2100 bytes
+
+
+--- PROBLEMA 2: Shell sort y búsqueda binaria (20%) ---
+
+Arreglo inicial V:
+  índice:  0   1   2   3   4   5   6   7
+  valor:  12  41  29  99  75  81  23  54
+
+Se usa la variante clásica: brecha (gap) = n/2, n/4, ... hasta 1; en cada
+brecha se hace "insertion sort" sobre los subarreglos con índices separados
+por "gap".
+
+
+-- Paso con gap = 4 --
+
+i=4, temp=75:  a[0]=12 no desplaza →  [12,41,29,99,75,81,23,54]
+i=5, temp=81:  [12,41,29,99,75,81,23,54]
+i=6, temp=23:  intercambia con 29 en índice 2 →  [12,41,23,99,75,81,29,54]
+i=7, temp=54:  intercambia con 99 en índice 3 →  [12,41,23,54,75,81,29,99]
+
+
+-- Paso con gap = 2 --
+
+Tras ordenar por inserción con brecha 2 (solo un intercambio relevante en i=6):
+  [12, 41, 23, 54, 29, 81, 75, 99]
+
+
+-- Paso con gap = 1 (ordenación por inserción usual) --
+
+Orden final ascendente:
+  [12, 23, 29, 41, 54, 75, 81, 99]
+
+
+-- Búsqueda binaria en el arreglo ordenado --
+
+Buscar 75:
+  izq=0, der=7 → medio=3, a[3]=41 < 75 → izq=4
+  medio=5, a[5]=75 → ENCONTRADO en índice 5.
+
+Buscar 28:
+  izq=0, der=7 → medio=3, a[3]=41 > 28 → der=2
+  medio=1, a[1]=23 < 28 → izq=2
+  medio=2, a[2]=29 > 28 → der=1
+  Como izq > der, 28 NO está en el arreglo.
+
+
+--- PROBLEMA 3: Notación postfix (15%) ---
+
+Infijo:  4 * (x - y)^2 - 3 / x^5
+
+Se considera ^ como operador binario de potencia (como en el enunciado).
+
+Postfijo equivalente:
+
+  4 x y - 2 ^ *  3 x 5 ^ /  -
+
+(Lectura: primero toda la subexpresión izquierda en postfijo, luego la derecha,
+y al final el "-" binario.)
+
+
+--- PROBLEMA 4: Suma recursiva de un vector (5%) ---
+
+a) Algoritmo (índice y tamaño):
+
+   - Caso base: si n == 0, la suma es 0.
+   - Paso recursivo: suma(v, n) = v[n-1] + suma(v, n-1).
+
+   (Variante equivalente: caso base n==1 devuelve v[0]; recursión suma primeros n-1
+   y suma v[n-1].)
+
+b) Secuencia de llamadas para V = [5, 6, 8, 13, 17] (n=5), con
+   suma(V,n) = (n==0 ? 0 : V[n-1] + suma(V, n-1)):
+
+   suma(V,5)  llama a  suma(V,4)
+   suma(V,4)  llama a  suma(V,3)
+   suma(V,3)  llama a  suma(V,2)
+   suma(V,2)  llama a  suma(V,1)
+   suma(V,1)  llama a  suma(V,0)
+   suma(V,0)  retorna 0  (caso base)
+
+   Retornos: 0 → 5 → 11 → 19 → 32 → 49  → resultado final 49.
+
+================================================================================

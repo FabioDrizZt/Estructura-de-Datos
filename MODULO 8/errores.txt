@@ -1,0 +1,3 @@
+[Error: Modificacion Inexistente] Se intento modificar el ID 25, pero no existe en el Maestro.
+[Error: Alta Existente] Se intento dar de alta el ID 40, pero ya existe en el Maestro.
+[Error: Baja Inexistente] Se intento dar de baja el ID 50, pero no existe en el Maestro.
